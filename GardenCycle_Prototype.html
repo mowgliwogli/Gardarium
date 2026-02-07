@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Garden Cycle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--font-display:'DM Serif Display',serif;--font-body:'DM Sans',sans-serif;--font-mono:'JetBrains Mono',monospace;--radius-sm:8px;--radius-md:14px;--radius-lg:20px;--radius-xl:28px;--transition:0.25s cubic-bezier(.4,0,.2,1);--tab-height:72px}
+[data-theme="light"]{--bg-primary:#F5F2EC;--bg-secondary:#FFFFFF;--bg-tertiary:#EDE9E1;--bg-card:#FFFFFF;--bg-input:#F5F2EC;--bg-hover:#EDE9E1;--bg-splash:linear-gradient(160deg,#1B4332 0%,#2D6A4F 40%,#40916C 100%);--text-primary:#1A1A1A;--text-secondary:#5C5C5C;--text-tertiary:#8C8C8C;--green-50:#F0F9F4;--green-100:#D1F2E0;--green-200:#A7E4C2;--green-300:#6ECF96;--green-400:#40916C;--green-500:#2D6A4F;--green-600:#1B4332;--amber-50:#FFF8E7;--amber-400:#D4A017;--amber-500:#B8860B;--red-50:#FFF0F0;--red-100:#FFD4D4;--red-400:#E63946;--blue-50:#EFF6FF;--blue-400:#3B82F6;--border-primary:#E0DCD4;--border-secondary:#D1CCC2;--tab-bg:rgba(255,255,255,.92);--tab-border:rgba(0,0,0,.06);--tab-active:#2D6A4F;--tab-inactive:#8C8C8C;--overlay:rgba(0,0,0,.3);--shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.08);--shadow-lg:0 8px 30px rgba(0,0,0,.12)}
+[data-theme="dark"]{--bg-primary:#0F1A14;--bg-secondary:#1A2B22;--bg-tertiary:#243B2F;--bg-card:#1E2E25;--bg-input:#243B2F;--bg-hover:#2A4435;--bg-splash:linear-gradient(160deg,#0A1F14 0%,#132E1F 40%,#1B4332 100%);--text-primary:#E8E4DC;--text-secondary:#A8A498;--text-tertiary:#706C64;--green-50:#0F2B1F;--green-100:#143826;--green-200:#1B4332;--green-300:#2D6A4F;--green-400:#40916C;--green-500:#52B788;--green-600:#74C69D;--amber-50:#2A2210;--amber-400:#D4A017;--amber-500:#E8B83D;--red-50:#2A1015;--red-100:#3D1820;--red-400:#F87171;--blue-50:#0F1A2E;--blue-400:#60A5FA;--border-primary:#2A4435;--border-secondary:#345540;--tab-bg:rgba(15,26,20,.95);--tab-border:rgba(255,255,255,.06);--tab-active:#52B788;--tab-inactive:#706C64;--overlay:rgba(0,0,0,.6);--shadow-sm:0 1px 3px rgba(0,0,0,.2);--shadow-md:0 4px 12px rgba(0,0,0,.25);--shadow-lg:0 8px 30px rgba(0,0,0,.35)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{font-family:var(--font-body);background:var(--bg-primary);color:var(--text-primary);height:100%;overflow:hidden;-webkit-font-smoothing:antialiased}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;z-index:1000;background:var(--bg-splash);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,transform .6s ease}
+#splash.hidden{opacity:0;transform:scale(1.05);pointer-events:none}
+.splash-icon{width:120px;height:120px;border-radius:28px;background:rgba(255,255,255,.15);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;margin-bottom:24px;animation:pulse 2s ease-in-out infinite;box-shadow:0 8px 40px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.15)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.splash-icon svg{width:72px;height:72px}
+#splash h1{font-family:var(--font-display);font-size:36px;color:#FFF;letter-spacing:-.5px;margin-bottom:8px}
+#splash .tagline{font-size:14px;color:rgba(255,255,255,.6);letter-spacing:1px;text-transform:uppercase;margin-bottom:32px}
+#splash .version{font-family:var(--font-mono);font-size:12px;color:rgba(255,255,255,.35)}
+.loader{width:48px;height:3px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:24px;overflow:hidden}
+.loader-bar{height:100%;background:rgba(255,255,255,.6);border-radius:3px;animation:load 2.2s ease-in-out forwards}
+@keyframes load{0%{width:0}60%{width:70%}100%{width:100%}}
+
+/* APP SHELL */
+#app{display:none;height:100%;flex-direction:column}
+#app.visible{display:flex}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;padding-top:max(12px,env(safe-area-inset-top));background:var(--bg-secondary);border-bottom:1px solid var(--border-primary);min-height:56px;z-index:50}
+.top-bar h1{font-family:var(--font-display);font-size:22px;color:var(--green-500);letter-spacing:-.3px}
+.top-bar-actions{display:flex;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:var(--radius-sm);border:none;background:var(--bg-input);color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+.icon-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.icon-btn svg{width:20px;height:20px}
+
+/* TABS */
+.tab-content{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px;padding-bottom:calc(var(--tab-height) + 24px);-webkit-overflow-scrolling:touch}
+.tab-panel{display:none;animation:fadeIn .3s ease}
+.tab-panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.tab-bar{display:flex;background:var(--tab-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--tab-border);padding-bottom:max(8px,env(safe-area-inset-bottom));height:var(--tab-height);z-index:50}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;cursor:pointer;color:var(--tab-inactive);transition:var(--transition);-webkit-tap-highlight-color:transparent}
+.tab-item svg{width:24px;height:24px;transition:var(--transition)}
+.tab-item span{font-size:10px;font-weight:600;letter-spacing:.2px}
+.tab-item.active{color:var(--tab-active)}
+.tab-item.active svg{transform:scale(1.1)}
+
+/* CARDS */
+.card{background:var(--bg-card);border-radius:var(--radius-lg);border:1px solid var(--border-primary);padding:20px;margin-bottom:16px;box-shadow:var(--shadow-sm);transition:var(--transition)}
+.card-title{font-family:var(--font-display);font-size:18px;color:var(--text-primary)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:var(--radius-md);font-family:var(--font-body);font-size:14px;font-weight:600;border:none;cursor:pointer;transition:var(--transition);-webkit-tap-highlight-color:transparent}
+.btn-primary{background:var(--green-500);color:#FFF;box-shadow:0 2px 8px rgba(45,106,79,.3)}
+.btn-primary:hover{background:var(--green-400);transform:translateY(-1px)}
+.btn-secondary{background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border-primary)}
+.btn-secondary:hover{background:var(--bg-hover)}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:var(--radius-sm)}
+.btn-danger{background:var(--red-50);color:var(--red-400);border:1px solid var(--red-100)}
+.btn svg{width:18px;height:18px}
+.btn-block{width:100%;justify-content:center}
+
+/* FORM */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;letter-spacing:.2px}
+.form-input,.form-select,.form-textarea{width:100%;padding:12px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-primary);background:var(--bg-input);color:var(--text-primary);font-family:var(--font-body);font-size:15px;transition:var(--transition);outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--green-400);box-shadow:0 0 0 3px rgba(64,145,108,.15)}
+.form-textarea{min-height:80px;resize:vertical}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238C8C8C' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+.toggle-row label{font-size:15px}
+.toggle{width:48px;height:28px;border-radius:14px;background:var(--border-secondary);border:none;cursor:pointer;position:relative;transition:var(--transition)}
+.toggle.on{background:var(--green-400)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#FFF;box-shadow:var(--shadow-sm);transition:var(--transition)}
+.toggle.on::after{transform:translateX(20px)}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:100px;font-size:12px;font-weight:600}
+.tag-green{background:var(--green-100);color:var(--green-500)}
+.tag-amber{background:var(--amber-50);color:var(--amber-500)}
+.tag-red{background:var(--red-50);color:var(--red-400)}
+.tag-blue{background:var(--blue-50);color:var(--blue-400)}
+
+/* SEARCH */
+.search-bar{display:flex;align-items:center;gap:10px;background:var(--bg-input);border:1px solid var(--border-primary);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:16px}
+.search-bar svg{width:18px;height:18px;color:var(--text-tertiary);flex-shrink:0}
+.search-bar input{flex:1;border:none;background:none;outline:none;font-family:var(--font-body);font-size:15px;color:var(--text-primary)}
+.search-bar input::placeholder{color:var(--text-tertiary)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:var(--overlay);display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg-secondary);border-radius:var(--radius-xl) var(--radius-xl) 0 0;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;padding:24px 20px;padding-bottom:max(24px,env(safe-area-inset-bottom));animation:slideUp .3s cubic-bezier(.32,.72,0,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:var(--border-secondary);margin:0 auto 16px}
+.modal-title{font-family:var(--font-display);font-size:22px;margin-bottom:20px}
+
+/* LIST ITEMS */
+.list-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-md);background:var(--bg-card);border:1px solid var(--border-primary);margin-bottom:10px;cursor:pointer;transition:var(--transition)}
+.list-item:hover{background:var(--bg-hover)}
+.list-item-icon{width:44px;height:44px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.list-item-content{flex:1;min-width:0}
+.list-item-title{font-weight:600;font-size:15px;margin-bottom:2px}
+.list-item-subtitle{font-size:13px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* SECTIONS */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;margin-top:8px}
+.section-title{font-family:var(--font-display);font-size:20px}
+.section-count{font-size:12px;font-weight:600;color:var(--text-tertiary);background:var(--bg-input);padding:4px 10px;border-radius:100px}
+.empty-state{text-align:center;padding:60px 24px;color:var(--text-tertiary)}
+.empty-state .empty-icon{font-size:48px;margin-bottom:16px;opacity:.5}
+.empty-state h3{font-family:var(--font-display);font-size:20px;color:var(--text-secondary);margin-bottom:8px}
+.empty-state p{font-size:14px;line-height:1.5;margin-bottom:20px;max-width:280px;margin-inline:auto}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-md);padding:14px;text-align:center}
+.stat-value{font-family:var(--font-display);font-size:28px;color:var(--green-500)}
+.stat-label{font-size:11px;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:var(--bg-input);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s ease}
+
+/* QUICK ACTIONS */
+.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.quick-action-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:100px;border:1px solid var(--border-primary);background:var(--bg-card);font-size:13px;font-weight:500;color:var(--text-secondary);cursor:pointer;transition:var(--transition);font-family:var(--font-body)}
+.quick-action-btn:hover{background:var(--green-50);color:var(--green-500);border-color:var(--green-300)}
+
+/* TIMELINE */
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--border-primary);border-radius:1px}
+.timeline-item{position:relative;margin-bottom:16px}
+.timeline-item::before{content:'';position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green-400);border:2px solid var(--bg-primary)}
+.timeline-date{font-size:12px;color:var(--text-tertiary);font-weight:500;margin-bottom:4px}
+.timeline-text{font-size:14px;line-height:1.4}
+
+/* FAB */
+.fab{position:fixed;bottom:calc(var(--tab-height) + 20px);right:20px;z-index:40;width:56px;height:56px;border-radius:50%;border:none;background:var(--green-500);color:#FFF;cursor:pointer;box-shadow:var(--shadow-lg);display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+.fab:hover{transform:scale(1.08);box-shadow:0 12px 36px rgba(45,106,79,.35)}
+.fab svg{width:24px;height:24px}
+
+/* CANVAS */
+.canvas-wrap{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-md);overflow:hidden}
+.canvas-wrap canvas{width:100%;display:block;cursor:crosshair}
+
+.mb-8{margin-bottom:8px}.mb-16{margin-bottom:16px}
+@media(min-width:500px){.tab-content{padding:24px;padding-bottom:calc(var(--tab-height) + 24px)}.modal{border-radius:var(--radius-xl);margin:auto;max-height:80vh}}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-icon">
+    <svg viewBox="0 0 80 80" fill="none">
+      <circle cx="40" cy="52" r="16" fill="rgba(255,255,255,.12)"/>
+      <path d="M40 56 L40 30" stroke="#74C69D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M40 38 C40 38 28 30 28 20 C28 14 34 10 40 16" stroke="#52B788" stroke-width="2.5" fill="#52B788" fill-opacity=".3" stroke-linecap="round"/>
+      <path d="M40 32 C40 32 52 24 52 14 C52 8 46 4 40 10" stroke="#74C69D" stroke-width="2.5" fill="#74C69D" fill-opacity=".3" stroke-linecap="round"/>
+      <path d="M40 44 C40 44 30 38 24 42 C18 46 22 54 28 50" stroke="#95D5B2" stroke-width="2" fill="#95D5B2" fill-opacity=".2" stroke-linecap="round"/>
+      <ellipse cx="40" cy="60" rx="12" ry="4" fill="rgba(255,255,255,.08)"/>
+    </svg>
+  </div>
+  <h1>Garden Cycle</h1>
+  <p class="tagline">Seed to Harvest</p>
+  <div class="loader"><div class="loader-bar"></div></div>
+  <p class="version">v1.0.0 &middot; Build 1</p>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="top-bar">
+    <h1 id="topBarTitle">Plant Library</h1>
+    <div class="top-bar-actions">
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme" id="themeBtn">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tabContent">
+    <!-- LIBRARY -->
+    <div class="tab-panel active" id="panelLibrary">
+      <div class="search-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Search plants..." id="librarySearch" oninput="renderLibrary()"></div>
+      <div class="stats-row"><div class="stat-card"><div class="stat-value" id="sTP">0</div><div class="stat-label">Plants</div></div><div class="stat-card"><div class="stat-value" id="sTC">0</div><div class="stat-label">Categories</div></div><div class="stat-card"><div class="stat-value" id="sTS">0</div><div class="stat-label">Seeds</div></div></div>
+      <div class="section-header"><span class="section-title">All Plants</span><span class="section-count" id="libCount">0</span></div>
+      <div id="libList"></div>
+      <div class="empty-state" id="libEmpty"><div class="empty-icon">🌱</div><h3>Start Your Plant Library</h3><p>Add seeds and plants to begin tracking your garden lifecycle.</p><button class="btn btn-primary" onclick="openModal('mAddPlant')">Add First Plant</button></div>
+      <button class="fab" onclick="openModal('mAddPlant')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+
+    <!-- GERMINATION -->
+    <div class="tab-panel" id="panelGerm">
+      <div class="search-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Search batches..." id="germSearch" oninput="renderGerm()"></div>
+      <div class="stats-row"><div class="stat-card"><div class="stat-value" id="sGA">0</div><div class="stat-label">Active</div></div><div class="stat-card"><div class="stat-value" id="sGS">0</div><div class="stat-label">Sprouting</div></div><div class="stat-card"><div class="stat-value" id="sGR">0</div><div class="stat-label">Ready</div></div></div>
+      <div class="section-header"><span class="section-title">Germination</span><span class="section-count" id="germCount">0</span></div>
+      <div id="germList"></div>
+      <div class="empty-state" id="germEmpty"><div class="empty-icon">🌾</div><h3>No Seeds Started</h3><p>Track your seed germination and seedling progress.</p><button class="btn btn-primary" onclick="openModal('mAddGerm')">Start Seeds</button></div>
+      <button class="fab" onclick="openModal('mAddGerm')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="tab-panel" id="panelLayout">
+      <div class="section-header"><span class="section-title">Garden Layout</span><button class="btn btn-sm btn-secondary" onclick="openModal('mAddGarden')">+ New Area</button></div>
+      <div id="gardenList"></div>
+      <div class="empty-state" id="layoutEmpty"><div class="empty-icon">🗺️</div><h3>No Garden Areas</h3><p>Create garden areas and map where your plants go.</p><button class="btn btn-primary" onclick="openModal('mAddGarden')">Create Area</button></div>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="tab-panel" id="panelHealth">
+      <div class="search-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Search logs..." id="healthSearch" oninput="renderHealth()"></div>
+      <div class="stats-row"><div class="stat-card"><div class="stat-value" id="sHH">0</div><div class="stat-label">Healthy</div></div><div class="stat-card"><div class="stat-value" id="sHV">0</div><div class="stat-label">Harvested</div></div><div class="stat-card"><div class="stat-value" id="sHW">0</div><div class="stat-label">Need Water</div></div></div>
+      <div class="section-header"><span class="section-title">Health Log</span><span class="section-count" id="healthCount">0</span></div>
+      <div id="healthList"></div>
+      <div class="empty-state" id="healthEmpty"><div class="empty-icon">📋</div><h3>No Health Logs</h3><p>Plant something to start tracking care and harvests.</p></div>
+      <button class="fab" onclick="openModal('mAddLog')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="tab-panel" id="panelSettings">
+      <div class="section-header"><span class="section-title">Settings</span></div>
+      <div class="card"><div class="card-title mb-8">Appearance</div><div class="toggle-row"><label>Dark Mode</label><button class="toggle" id="dkToggle" onclick="toggleTheme()"></button></div></div>
+      <div class="card"><div class="card-title mb-8">Data Management</div><div style="display:flex;flex-direction:column;gap:10px"><button class="btn btn-secondary btn-block" onclick="exportData()">📤 Export Full Backup (JSON)</button><button class="btn btn-secondary btn-block" onclick="$('impJSON').click()">📥 Import Backup (JSON)</button><input type="file" id="impJSON" accept=".json" style="display:none" onchange="importJSON(event)"><button class="btn btn-secondary btn-block" onclick="$('impCSV').click()">📄 Import Plant Library (CSV)</button><input type="file" id="impCSV" accept=".csv" style="display:none" onchange="importCSV(event)"><button class="btn btn-secondary btn-block" onclick="downloadTemplate()">📋 Download CSV Template</button></div></div>
+      <div class="card"><div class="card-title mb-8">Web Scraping</div><div class="form-group"><label class="form-label">Scrape Plant Data from URL</label><div style="display:flex;gap:8px"><input type="url" class="form-input" placeholder="https://..." id="scrapeUrl" style="flex:1"><button class="btn btn-primary btn-sm" onclick="scrapeURL()">Scrape</button></div></div><p style="font-size:13px;color:var(--text-tertiary)">In the native app, this fetches a page and extracts plant data. Use CSV import for the HTML prototype.</p></div>
+      <div class="card"><div class="card-title mb-8">About</div><div style="font-size:14px;color:var(--text-secondary);line-height:1.8"><div style="display:flex;justify-content:space-between"><span>Version</span><span style="font-family:var(--font-mono)">v1.0.0 (Build 1)</span></div><div style="display:flex;justify-content:space-between"><span>Entries</span><span style="font-family:var(--font-mono)" id="dbCount">0</span></div></div></div>
+      <div class="card"><div class="card-title mb-8">Legal</div><a href="#" onclick="openModal('mPrivacy');return false" class="list-item" style="text-decoration:none;margin:0 0 8px"><span style="flex:1">Privacy Policy</span><span style="color:var(--text-tertiary)">›</span></a><a href="#" onclick="openModal('mTOS');return false" class="list-item" style="text-decoration:none;margin:0"><span style="flex:1">Terms of Service</span><span style="color:var(--text-tertiary)">›</span></a></div>
+      <div class="card" style="border-color:var(--red-100)"><div class="card-title mb-8" style="color:var(--red-400)">Danger Zone</div><button class="btn btn-danger btn-block" onclick="if(confirm('Delete ALL data? Cannot be undone.')){db={plants:[],germination:[],gardens:[],healthLogs:[],version:'1.0.0'};saveDB();alert('Cleared.')}">🗑️ Clear All Data</button></div>
+    </div>
+  </div>
+
+  <nav class="tab-bar">
+    <button class="tab-item active" data-tab="panelLibrary" onclick="switchTab(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span>Library</span></button>
+    <button class="tab-item" data-tab="panelGerm" onclick="switchTab(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h10M12 20V10M12 10c-2-3-6-4-6-8a6 6 0 0112 0c0 4-4 5-6 8z"/></svg><span>Germinate</span></button>
+    <button class="tab-item" data-tab="panelLayout" onclick="switchTab(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Layout</span></button>
+    <button class="tab-item" data-tab="panelHealth" onclick="switchTab(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Health</span></button>
+    <button class="tab-item" data-tab="panelSettings" onclick="switchTab(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="mAddPlant"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Add Plant</div>
+<form onsubmit="savePlant(event)">
+<div class="form-group"><label class="form-label">Common Name *</label><input type="text" class="form-input" id="fPN" required placeholder="e.g. Tomato"></div>
+<div class="form-group"><label class="form-label">Scientific Name</label><input type="text" class="form-input" id="fPSci" placeholder="e.g. Solanum lycopersicum"></div>
+<div class="form-group"><label class="form-label">Variety</label><input type="text" class="form-input" id="fPVar" placeholder="e.g. Cherokee Purple"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="form-group"><label class="form-label">Category</label><select class="form-select" id="fPCat"><option value="vegetable">Vegetable</option><option value="fruit">Fruit</option><option value="herb">Herb</option><option value="flower">Flower</option><option value="tree">Tree</option><option value="other">Other</option></select></div>
+<div class="form-group"><label class="form-label">Days to Maturity</label><input type="number" class="form-input" id="fPDays" placeholder="75"></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="form-group"><label class="form-label">Sun</label><select class="form-select" id="fPSun"><option value="">--</option><option value="full_sun">Full Sun</option><option value="partial_shade">Partial Shade</option><option value="full_shade">Full Shade</option></select></div>
+<div class="form-group"><label class="form-label">Spacing (in)</label><input type="number" class="form-input" id="fPSpace" placeholder="24"></div>
+</div>
+<div class="form-group"><label class="form-label">Source URL</label><input type="url" class="form-input" id="fPURL" placeholder="https://..."></div>
+<div class="form-group"><label class="form-label">Tags (comma separated)</label><input type="text" class="form-input" id="fPTags" placeholder="heirloom, spring 2026"></div>
+<div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="fPNotes" placeholder="Additional notes..."></textarea></div>
+<div style="display:flex;gap:10px;margin-top:20px"><button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal('mAddPlant')">Cancel</button><button type="submit" class="btn btn-primary" style="flex:1">Save Plant</button></div>
+</form></div></div>
+
+<div class="modal-overlay" id="mAddGerm"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Start Germination</div>
+<form onsubmit="saveGerm(event)">
+<div class="form-group"><label class="form-label">Plant *</label><select class="form-select" id="fGPlant" required></select></div>
+<div class="form-group"><label class="form-label">Source</label><select class="form-select" id="fGSrc"><option value="from_seed">From Seed</option><option value="purchased">Purchased Seedling</option><option value="direct_sow">Direct Sow</option></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="form-group"><label class="form-label">Quantity</label><input type="number" class="form-input" id="fGQty" value="1" min="1"></div>
+<div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" id="fGDate"></div>
+</div>
+<div class="form-group"><label class="form-label">Container Info</label><input type="text" class="form-input" id="fGCont" placeholder="72-cell tray, pots..."></div>
+<div class="toggle-row"><label>Under Heat Mat</label><button type="button" class="toggle" id="fGHeat" onclick="this.classList.toggle('on')"></button></div>
+<div class="form-group"><label class="form-label">Light Source</label><select class="form-select" id="fGLight"><option value="natural">Natural</option><option value="grow_light">Grow Light</option><option value="windowsill">Windowsill</option><option value="other">Other</option></select></div>
+<div class="form-group"><label class="form-label">Purchase Source (if purchased)</label><input type="text" class="form-input" id="fGStore" placeholder="Nursery name"></div>
+<div style="display:flex;gap:10px;margin-top:20px"><button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal('mAddGerm')">Cancel</button><button type="submit" class="btn btn-primary" style="flex:1">Save</button></div>
+</form></div></div>
+
+<div class="modal-overlay" id="mAddGarden"><div class="modal"><div class="modal-handle"></div><div class="modal-title">New Garden Area</div>
+<form onsubmit="saveGarden(event)">
+<div class="form-group"><label class="form-label">Name *</label><input type="text" class="form-input" id="fGaN" required placeholder="Raised Bed 1"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="form-group"><label class="form-label">Width (ft)</label><input type="number" class="form-input" id="fGaW" placeholder="4" step=".5" value="4"></div>
+<div class="form-group"><label class="form-label">Length (ft)</label><input type="number" class="form-input" id="fGaL" placeholder="8" step=".5" value="8"></div>
+</div>
+<div class="form-group"><label class="form-label">Season</label><input type="text" class="form-input" id="fGaS" placeholder="Spring 2026"></div>
+<div style="display:flex;gap:10px;margin-top:20px"><button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal('mAddGarden')">Cancel</button><button type="submit" class="btn btn-primary" style="flex:1">Create</button></div>
+</form></div></div>
+
+<div class="modal-overlay" id="mAddLog"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Add Health Log</div>
+<form onsubmit="saveLog(event)">
+<div class="form-group"><label class="form-label">Plant *</label><select class="form-select" id="fLPlant" required></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="form-group"><label class="form-label">Type</label><select class="form-select" id="fLType"><option value="watering">💧 Watering</option><option value="fertilizing">🧪 Fertilizing</option><option value="pest">🐛 Pest Treatment</option><option value="harvest">🌽 Harvest</option><option value="observation">👁️ Observation</option><option value="death">💀 Death</option></select></div>
+<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="fLDate"></div>
+</div>
+<div class="form-group"><label class="form-label">Health Rating</label><select class="form-select" id="fLRate"><option value="5">⭐⭐⭐⭐⭐ Excellent</option><option value="4">⭐⭐⭐⭐ Good</option><option value="3" selected>⭐⭐⭐ Fair</option><option value="2">⭐⭐ Poor</option><option value="1">⭐ Critical</option></select></div>
+<div class="form-group"><label class="form-label">Details</label><textarea class="form-textarea" id="fLDetails" placeholder="What happened..."></textarea></div>
+<div class="form-group"><label class="form-label">Quantity (if harvest)</label><input type="text" class="form-input" id="fLQty" placeholder="3 lbs"></div>
+<div style="display:flex;gap:10px;margin-top:20px"><button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal('mAddLog')">Cancel</button><button type="submit" class="btn btn-primary" style="flex:1">Save</button></div>
+</form></div></div>
+
+<div class="modal-overlay" id="mDetail"><div class="modal"><div class="modal-handle"></div><div id="detailContent"></div></div></div>
+<div class="modal-overlay" id="mGermDetail"><div class="modal"><div class="modal-handle"></div><div id="germDetailContent"></div></div></div>
+<div class="modal-overlay" id="mEditor"><div class="modal" style="max-height:92vh"><div class="modal-handle"></div><div id="editorContent"></div></div></div>
+<div class="modal-overlay" id="mPrivacy"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Privacy Policy</div><div style="font-size:14px;line-height:1.7;color:var(--text-secondary)"><p style="margin-bottom:12px"><strong>Effective:</strong> February 2026</p><p style="margin-bottom:10px">Garden Cycle stores all data <strong>locally on your device only</strong>. No data is transmitted to any server.</p><p style="margin-bottom:10px"><strong>Data stored:</strong> Plant names, garden layouts, germination records, health logs, photos, and notes you enter.</p><p style="margin-bottom:10px"><strong>Web scraping:</strong> Fetches public pages at your request. No personal data is sent.</p><p style="margin-bottom:10px"><strong>No analytics, tracking, or advertising</strong> frameworks are included.</p><p>Contact: support@gardencycle.app</p></div><button class="btn btn-secondary btn-block" style="margin-top:16px" onclick="closeModal('mPrivacy')">Close</button></div></div>
+<div class="modal-overlay" id="mTOS"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Terms of Service</div><div style="font-size:14px;line-height:1.7;color:var(--text-secondary)"><p style="margin-bottom:10px">By using Garden Cycle, you agree to these terms. The app is provided "as is" for personal gardening management.</p><p style="margin-bottom:10px">You are responsible for data backups via the export feature.</p><p>We reserve the right to update these terms.</p></div><button class="btn btn-secondary btn-block" style="margin-top:16px" onclick="closeModal('mTOS')">Close</button></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DB_KEY='gardenCycleDB';
+let db={plants:[],germination:[],gardens:[],healthLogs:[],version:'1.0.0'};
+function loadDB(){try{const s=localStorage.getItem(DB_KEY);if(s)db=JSON.parse(s)}catch(e){}}
+function saveDB(){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}refreshAll()}
+function uid(){return 'xxxx-xxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}
+function today(){return new Date().toISOString().split('T')[0]}
+const catEmoji={vegetable:'🥬',fruit:'🍎',herb:'🌿',flower:'🌸',tree:'🌳',other:'🌱'};
+const catColor={vegetable:'#2D6A4F',fruit:'#E63946',herb:'#40916C',flower:'#D4A017',tree:'#5C4033',other:'#3B82F6'};
+const statusEmoji={planted:'🌰',sprouting:'🌱',growing:'🪴',ready:'✅',transplanted:'🏡',failed:'❌'};
+const logEmoji={watering:'💧',fertilizing:'🧪',pest:'🐛',harvest:'🌽',observation:'👁️',death:'💀'};
+
+// THEME
+(function(){const t=localStorage.getItem('gc-theme');if(t)document.documentElement.setAttribute('data-theme',t)})();
+function toggleTheme(){
+  const n=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gc-theme',n);syncTheme();
+  db.gardens.forEach(g=>drawCanvas(g));
+}
+function syncTheme(){
+  const dk=document.documentElement.getAttribute('data-theme')==='dark';
+  document.querySelectorAll('#dkToggle').forEach(e=>e.classList.toggle('on',dk));
+  const i=$('themeIcon');
+  i.innerHTML=dk?'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>':'<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+}
+
+// TABS
+const titles={panelLibrary:'Plant Library',panelGerm:'Germination',panelLayout:'Garden Layout',panelHealth:'Health Log',panelSettings:'Settings'};
+function switchTab(btn){
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');$(btn.dataset.tab).classList.add('active');
+  $('topBarTitle').textContent=titles[btn.dataset.tab]||'';$('tabContent').scrollTop=0;
+}
+
+// MODALS
+function openModal(id){$(id).classList.add('open');if(id==='mAddGerm'||id==='mAddLog')popSelects()}
+function closeModal(id){$(id).classList.remove('open')}
+document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('open')});
+function popSelects(){
+  ['fGPlant','fLPlant'].forEach(id=>{const s=$(id);if(!s)return;const v=s.value;s.innerHTML='<option value="">-- Select --</option>';
+  db.plants.forEach(p=>{s.innerHTML+=`<option value="${p.id}">${p.commonName}${p.variety?' - '+p.variety:''}</option>`});if(v)s.value=v});
+}
+
+// SAVE PLANT
+function savePlant(e){e.preventDefault();
+  db.plants.push({id:uid(),commonName:$('fPN').value.trim(),scientificName:$('fPSci').value.trim(),variety:$('fPVar').value.trim(),category:$('fPCat').value,daysToMaturity:parseInt($('fPDays').value)||null,sunRequirements:$('fPSun').value||null,spacing:parseInt($('fPSpace').value)||null,sourceURL:$('fPURL').value.trim(),tags:$('fPTags').value.split(',').map(t=>t.trim()).filter(Boolean),notes:$('fPNotes').value.trim(),dateAdded:today()});
+  saveDB();closeModal('mAddPlant');e.target.reset();
+}
+
+// RENDER LIBRARY
+function renderLibrary(){
+  const q=$('librarySearch').value.toLowerCase();
+  const f=db.plants.filter(p=>p.commonName.toLowerCase().includes(q)||(p.variety||'').toLowerCase().includes(q)||p.category.includes(q)||(p.tags||[]).some(t=>t.toLowerCase().includes(q)));
+  $('libEmpty').style.display=db.plants.length?'none':'block';
+  $('libCount').textContent=f.length+' items';
+  $('sTP').textContent=db.plants.length;
+  $('sTC').textContent=new Set(db.plants.map(p=>p.category)).size;
+  $('sTS').textContent=db.germination.filter(g=>g.source==='from_seed').length;
+  $('libList').innerHTML=f.map(p=>`<div class="list-item" onclick="showPlant('${p.id}')">
+    <div class="list-item-icon" style="background:${catColor[p.category]}15;color:${catColor[p.category]}">${catEmoji[p.category]||'🌱'}</div>
+    <div class="list-item-content"><div class="list-item-title">${p.commonName}${p.variety?` <span style="font-weight:400;color:var(--text-secondary)">— ${p.variety}</span>`:''}</div>
+    <div class="list-item-subtitle">${p.category}${p.daysToMaturity?' · '+p.daysToMaturity+'d':''}${p.tags.length?' · '+p.tags.join(', '):''}</div></div>
+    <span style="color:var(--text-tertiary)">›</span></div>`).join('');
+}
+
+function showPlant(id){
+  const p=db.plants.find(x=>x.id===id);if(!p)return;
+  const logs=db.healthLogs.filter(l=>l.plantId===id).sort((a,b)=>b.date.localeCompare(a.date));
+  const germs=db.germination.filter(g=>g.plantId===id);
+  $('detailContent').innerHTML=`
+    <div style="text-align:center;margin-bottom:20px"><div style="font-size:48px;margin-bottom:8px">${catEmoji[p.category]}</div>
+    <h2 style="font-family:var(--font-display);font-size:24px">${p.commonName}</h2>
+    ${p.variety?`<p style="color:var(--text-secondary);font-size:14px">${p.variety}</p>`:''}
+    ${p.scientificName?`<p style="color:var(--text-tertiary);font-size:13px;font-style:italic">${p.scientificName}</p>`:''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px">
+      <span class="tag tag-green">${p.category}</span>
+      ${p.daysToMaturity?'<span class="tag tag-amber">'+p.daysToMaturity+' days</span>':''}
+      ${p.sunRequirements?'<span class="tag tag-blue">'+p.sunRequirements.replace(/_/g,' ')+'</span>':''}
+      ${p.spacing?'<span class="tag tag-green">'+p.spacing+'" spacing</span>':''}
+    </div>
+    ${p.tags.length?'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;justify-content:center">'+p.tags.map(t=>'<span style="font-size:12px;padding:2px 8px;border-radius:100px;background:var(--bg-input);color:var(--text-secondary)">#'+t+'</span>').join('')+'</div>':''}
+    ${p.sourceURL?'<div class="card" style="padding:12px"><a href="'+p.sourceURL+'" target="_blank" style="font-size:13px;color:var(--green-500);word-break:break-all;text-decoration:none">🔗 '+p.sourceURL+'</a></div>':''}
+    ${p.notes?'<div class="card" style="padding:14px"><div style="font-size:12px;font-weight:600;color:var(--text-tertiary);margin-bottom:6px">NOTES</div><p style="font-size:14px;line-height:1.5">'+p.notes+'</p></div>':''}
+    ${germs.length?'<div style="font-size:12px;font-weight:600;color:var(--text-tertiary);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.5px">Germination ('+germs.length+')</div>'+germs.map(g=>'<div class="list-item" style="cursor:default;margin-bottom:6px"><div style="font-size:14px;flex:1"><strong>'+g.source.replace(/_/g,' ')+'</strong> · '+g.qty+' started · '+g.startDate+'</div><span class="tag tag-green">'+g.status+'</span></div>').join(''):''}
+    ${logs.length?'<div style="font-size:12px;font-weight:600;color:var(--text-tertiary);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.5px">Health Log ('+logs.length+')</div><div class="timeline">'+logs.slice(0,8).map(l=>'<div class="timeline-item"><div class="timeline-date">'+l.date+' · '+(logEmoji[l.type]||'')+' '+l.type+'</div><div class="timeline-text">'+(l.details||'No details')+(l.qty?' — '+l.qty:'')+'</div></div>').join('')+'</div>':''}
+    <div style="display:flex;gap:10px;margin-top:24px"><button class="btn btn-danger btn-sm" style="flex:1" onclick="if(confirm('Delete?')){db.plants=db.plants.filter(p=>p.id!=='${p.id}');db.germination=db.germination.filter(g=>g.plantId!=='${p.id}');db.healthLogs=db.healthLogs.filter(l=>l.plantId!=='${p.id}');saveDB();closeModal('mDetail')}">Delete</button>
+    <button class="btn btn-secondary btn-sm" style="flex:1" onclick="closeModal('mDetail')">Close</button></div>`;
+  openModal('mDetail');
+}
+
+// GERMINATION
+function saveGerm(e){e.preventDefault();
+  db.germination.push({id:uid(),plantId:$('fGPlant').value,source:$('fGSrc').value,qty:parseInt($('fGQty').value)||1,startDate:$('fGDate').value||today(),container:$('fGCont').value.trim(),underHeat:$('fGHeat').classList.contains('on'),light:$('fGLight').value,store:$('fGStore').value.trim(),status:'planted',log:[]});
+  saveDB();closeModal('mAddGerm');e.target.reset();$('fGDate').value=today();
+}
+function renderGerm(){
+  const q=$('germSearch').value.toLowerCase();
+  const f=db.germination.filter(g=>{const p=db.plants.find(x=>x.id===g.plantId);return(p?p.commonName.toLowerCase():'').includes(q)||g.status.includes(q)});
+  $('germEmpty').style.display=db.germination.length?'none':'block';
+  $('germCount').textContent=f.length+' batches';
+  $('sGA').textContent=db.germination.filter(g=>!['failed','transplanted'].includes(g.status)).length;
+  $('sGS').textContent=db.germination.filter(g=>g.status==='sprouting').length;
+  $('sGR').textContent=db.germination.filter(g=>g.status==='ready').length;
+  const progMap={planted:15,sprouting:35,growing:55,ready:80,transplanted:100,failed:100};
+  const sColor={planted:'var(--amber-400)',sprouting:'#6ECF96',growing:'#40916C',ready:'#3B82F6',transplanted:'#8B5CF6',failed:'#E63946'};
+  $('germList').innerHTML=f.map(g=>{
+    const p=db.plants.find(x=>x.id===g.plantId);const nm=p?p.commonName:'Unknown';
+    const days=Math.floor((Date.now()-new Date(g.startDate))/864e5);
+    return`<div class="list-item" onclick="showGerm('${g.id}')">
+      <div class="list-item-icon" style="background:var(--green-100);font-size:20px">${statusEmoji[g.status]||'🌰'}</div>
+      <div class="list-item-content"><div class="list-item-title">${nm}${g.source==='purchased'?' <span class="tag tag-blue" style="font-size:10px">Purchased</span>':''}</div>
+      <div class="list-item-subtitle">${g.qty} started · Day ${days} · ${g.source.replace(/_/g,' ')}</div>
+      <div class="progress-bar" style="max-width:120px"><div class="progress-fill" style="width:${progMap[g.status]||10}%;background:${sColor[g.status]||'var(--green-400)'}"></div></div></div>
+      <span class="tag" style="background:${(sColor[g.status]||'#40916C')}22;color:${sColor[g.status]||'var(--green-400)'};font-size:11px">${g.status}</span></div>`}).join('');
+}
+function showGerm(id){
+  const g=db.germination.find(x=>x.id===id);if(!g)return;
+  const p=db.plants.find(x=>x.id===g.plantId);const nm=p?p.commonName:'Unknown';
+  const days=Math.floor((Date.now()-new Date(g.startDate))/864e5);
+  $('germDetailContent').innerHTML=`
+    <div style="text-align:center;margin-bottom:20px"><div style="font-size:48px;margin-bottom:8px">${statusEmoji[g.status]||'🌰'}</div>
+    <h2 style="font-family:var(--font-display);font-size:22px">${nm}</h2>
+    <p style="color:var(--text-secondary);font-size:14px">Day ${days} · ${g.source.replace(/_/g,' ')}</p></div>
+    <div class="card" style="padding:14px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+      <div><span style="color:var(--text-tertiary)">Started:</span> ${g.startDate}</div>
+      <div><span style="color:var(--text-tertiary)">Quantity:</span> ${g.qty}</div>
+      <div><span style="color:var(--text-tertiary)">Heat:</span> ${g.underHeat?'✅':'❌'}</div>
+      <div><span style="color:var(--text-tertiary)">Light:</span> ${g.light}</div>
+      ${g.container?'<div style="grid-column:span 2"><span style="color:var(--text-tertiary)">Container:</span> '+g.container+'</div>':''}
+      ${g.store?'<div style="grid-column:span 2"><span style="color:var(--text-tertiary)">Store:</span> '+g.store+'</div>':''}
+    </div></div>
+    <div class="form-group" style="margin-top:16px"><label class="form-label">Update Status</label>
+    <select class="form-select" onchange="db.germination.find(x=>x.id==='${g.id}').status=this.value;saveDB()">
+      ${['planted','sprouting','growing','ready','transplanted','failed'].map(s=>`<option value="${s}"${g.status===s?' selected':''}>${statusEmoji[s]||''} ${s}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label class="form-label">Add Progress Note</label><div style="display:flex;gap:8px">
+      <input type="text" class="form-input" id="gnote" placeholder="4 of 6 sprouted">
+      <button class="btn btn-primary btn-sm" onclick="const n=$('gnote').value.trim();if(!n)return;db.germination.find(x=>x.id==='${g.id}').log.push({date:today(),note:n});saveDB();showGerm('${g.id}')">Add</button>
+    </div></div>
+    ${g.log.length?'<div style="font-size:12px;font-weight:600;color:var(--text-tertiary);margin:12px 0 8px;text-transform:uppercase;letter-spacing:.5px">Progress</div><div class="timeline">'+g.log.slice().reverse().map(l=>'<div class="timeline-item"><div class="timeline-date">'+l.date+'</div><div class="timeline-text">'+l.note+'</div></div>').join('')+'</div>':''}
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-danger btn-sm" style="flex:1" onclick="if(confirm('Delete?')){db.germination=db.germination.filter(x=>x.id!=='${g.id}');saveDB();closeModal('mGermDetail')}">Delete</button>
+      <button class="btn btn-secondary btn-sm" style="flex:1" onclick="closeModal('mGermDetail')">Close</button></div>`;
+  openModal('mGermDetail');
+}
+
+// GARDENS
+function saveGarden(e){e.preventDefault();
+  db.gardens.push({id:uid(),name:$('fGaN').value.trim(),w:parseFloat($('fGaW').value)||4,l:parseFloat($('fGaL').value)||8,season:$('fGaS').value.trim(),placements:[]});
+  saveDB();closeModal('mAddGarden');e.target.reset();
+}
+function renderGardens(){
+  $('layoutEmpty').style.display=db.gardens.length?'none':'block';
+  $('gardenList').innerHTML=db.gardens.map(g=>{
+    const cid='c'+g.id.replace(/-/g,'');
+    return`<div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 16px 10px;display:flex;align-items:center;justify-content:space-between">
+        <div><div style="font-family:var(--font-display);font-size:18px">${g.name}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${g.w}' × ${g.l}'${g.season?' · '+g.season:''} · ${g.placements.length} plants</div></div>
+        <div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary" onclick="openEditor('${g.id}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="if(confirm('Delete?')){db.gardens=db.gardens.filter(x=>x.id!=='${g.id}');saveDB()}">×</button></div></div>
+      <div style="padding:0 16px 16px"><div class="canvas-wrap"><canvas id="${cid}" width="600" height="${Math.round(600*g.l/g.w)}"></canvas></div></div></div>`}).join('');
+  requestAnimationFrame(()=>db.gardens.forEach(g=>drawCanvas(g)));
+}
+function drawCanvas(g){
+  const cid='c'+g.id.replace(/-/g,'');const c=$(cid);if(!c)return;
+  const ctx=c.getContext('2d'),w=c.width,h=c.height,dk=document.documentElement.getAttribute('data-theme')==='dark';
+  ctx.fillStyle=dk?'#1A2B22':'#F5F2EC';ctx.fillRect(0,0,w,h);
+  const gs=w/g.w;ctx.strokeStyle=dk?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';ctx.lineWidth=1;
+  for(let x=gs;x<w;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=gs;y<h;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  ctx.strokeStyle=dk?'#2D6A4F':'#40916C';ctx.lineWidth=3;ctx.strokeRect(2,2,w-4,h-4);
+  ctx.fillStyle=dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.2)';ctx.font='12px "DM Sans"';ctx.textAlign='center';
+  ctx.fillText(g.w+"'",w/2,h-8);ctx.save();ctx.translate(14,h/2);ctx.rotate(-Math.PI/2);ctx.fillText(g.l+"'",0,0);ctx.restore();
+  g.placements.forEach(pl=>{
+    const p=db.plants.find(x=>x.id===pl.pid);const px=pl.x*w,py=pl.y*h;const col=p?(catColor[p.category]||'#40916C'):'#40916C';
+    ctx.beginPath();ctx.arc(px,py,16,0,Math.PI*2);ctx.fillStyle=col+'33';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    if(p){ctx.fillStyle=dk?'#E8E4DC':'#1A1A1A';ctx.font='11px "DM Sans"';ctx.textAlign='center';ctx.fillText(p.commonName.substring(0,10),px,py+28)}
+  });
+  if(!g.placements.length){ctx.fillStyle=dk?'rgba(255,255,255,.12)':'rgba(0,0,0,.1)';ctx.font='14px "DM Sans"';ctx.textAlign='center';ctx.fillText('Tap Edit to place plants',w/2,h/2)}
+}
+function openEditor(id){
+  const g=db.gardens.find(x=>x.id===id);if(!g)return;
+  $('editorContent').innerHTML=`<div class="modal-title">${g.name}</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">${g.w}' × ${g.l}' · Tap canvas to place a plant</p>
+    <div class="form-group"><label class="form-label">Plant to Place</label>
+    <select class="form-select" id="edPlant"><option value="">-- Select --</option>${db.plants.map(p=>`<option value="${p.id}">${p.commonName}${p.variety?' - '+p.variety:''}</option>`).join('')}</select></div>
+    <div class="canvas-wrap"><canvas id="edCanvas" width="600" height="${Math.round(600*g.l/g.w)}" style="cursor:crosshair"></canvas></div>
+    <div style="font-size:12px;color:var(--text-tertiary);margin:8px 0 12px">${g.placements.length} plants placed</div>
+    <div style="display:flex;gap:10px"><button class="btn btn-danger btn-sm" style="flex:1" onclick="if(confirm('Clear?')){db.gardens.find(x=>x.id==='${g.id}').placements=[];saveDB();openEditor('${g.id}')}">Clear All</button>
+    <button class="btn btn-secondary btn-sm" style="flex:1" onclick="closeModal('mEditor')">Done</button></div>`;
+  openModal('mEditor');
+  requestAnimationFrame(()=>{
+    const cv=$('edCanvas');drawEditorCanvas(g,cv);
+    cv.onclick=e=>{const pid=$('edPlant').value;if(!pid){alert('Select a plant first');return}
+      const r=cv.getBoundingClientRect();g.placements.push({pid,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,id:uid()});
+      saveDB();drawEditorCanvas(g,cv)};
+  });
+}
+function drawEditorCanvas(g,c){
+  const ctx=c.getContext('2d'),w=c.width,h=c.height,dk=document.documentElement.getAttribute('data-theme')==='dark';
+  ctx.fillStyle=dk?'#1A2B22':'#F5F2EC';ctx.fillRect(0,0,w,h);
+  const gs=w/g.w;ctx.strokeStyle=dk?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)';ctx.lineWidth=1;
+  for(let x=gs;x<w;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=gs;y<h;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  ctx.strokeStyle=dk?'#2D6A4F':'#40916C';ctx.lineWidth=3;ctx.strokeRect(2,2,w-4,h-4);
+  g.placements.forEach(pl=>{
+    const p=db.plants.find(x=>x.id===pl.pid);const px=pl.x*w,py=pl.y*h;const col=p?(catColor[p.category]||'#40916C'):'#40916C';
+    ctx.beginPath();ctx.arc(px,py,18,0,Math.PI*2);ctx.fillStyle=col+'44';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    if(p){ctx.fillStyle=dk?'#E8E4DC':'#1A1A1A';ctx.font='11px "DM Sans"';ctx.textAlign='center';ctx.fillText(p.commonName.substring(0,12),px,py+30)}
+  });
+}
+
+// HEALTH
+function saveLog(e){e.preventDefault();
+  db.healthLogs.push({id:uid(),plantId:$('fLPlant').value,type:$('fLType').value,date:$('fLDate').value||today(),rating:parseInt($('fLRate').value),details:$('fLDetails').value.trim(),qty:$('fLQty').value.trim()});
+  saveDB();closeModal('mAddLog');e.target.reset();$('fLDate').value=today();
+}
+function renderHealth(){
+  const q=$('healthSearch').value.toLowerCase();
+  const groups={};db.healthLogs.forEach(l=>{if(!groups[l.plantId])groups[l.plantId]=[];groups[l.plantId].push(l)});
+  const f=Object.entries(groups).filter(([pid])=>{const p=db.plants.find(x=>x.id===pid);return p&&p.commonName.toLowerCase().includes(q)});
+  $('healthEmpty').style.display=db.healthLogs.length?'none':'block';
+  $('healthCount').textContent=f.length+' plants';
+  $('sHH').textContent=db.healthLogs.filter(l=>l.rating>=4).length;
+  $('sHV').textContent=db.healthLogs.filter(l=>l.type==='harvest').length;
+  const recent=db.healthLogs.filter(l=>(Date.now()-new Date(l.date))<7*864e5);
+  const watered=new Set(recent.filter(l=>l.type==='watering').map(l=>l.plantId));
+  $('sHW').textContent=Math.max(0,db.plants.length-watered.size);
+  $('healthList').innerHTML=f.map(([pid,logs])=>{
+    const p=db.plants.find(x=>x.id===pid);if(!p)return'';
+    const sl=logs.sort((a,b)=>b.date.localeCompare(a.date));const lt=sl[0];
+    const lw=sl.find(l=>l.type==='watering');const dw=lw?Math.floor((Date.now()-new Date(lw.date))/864e5):null;
+    return`<div class="card" style="padding:14px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div style="font-size:24px">${catEmoji[p.category]||'🌱'}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:15px">${p.commonName}</div>
+        <div style="font-size:12px;color:var(--text-tertiary)">Last: ${lt.type} on ${lt.date}</div></div>
+        <div style="text-align:right"><div style="font-size:13px">${'⭐'.repeat(lt.rating)}</div>
+        ${dw!==null?`<div style="font-size:11px;color:${dw>3?'var(--red-400)':'var(--text-tertiary)'}">💧 ${dw}d ago</div>`:''}</div></div>
+      <div class="quick-actions">
+        <button class="quick-action-btn" onclick="quickLog('${pid}','watering')">💧 Water</button>
+        <button class="quick-action-btn" onclick="quickLog('${pid}','fertilizing')">🧪 Fertilize</button>
+        <button class="quick-action-btn" onclick="quickLog('${pid}','harvest')">🌽 Harvest</button>
+        <button class="quick-action-btn" onclick="quickLog('${pid}','observation')">👁️ Observe</button>
+      </div>
+      ${sl.length>1?'<div class="timeline" style="margin-top:12px">'+sl.slice(0,4).map(l=>'<div class="timeline-item"><div class="timeline-date">'+l.date+' · '+(logEmoji[l.type]||'')+' '+l.type+'</div><div class="timeline-text">'+(l.details||'Logged')+(l.qty?' — '+l.qty:'')+'</div></div>').join('')+'</div>':''}
+    </div>`}).join('');
+}
+function quickLog(pid,type){
+  db.healthLogs.push({id:uid(),plantId:pid,type,date:today(),rating:3,details:type.charAt(0).toUpperCase()+type.slice(1)+' recorded',qty:''});saveDB();
+}
+
+// DATA
+function exportData(){
+  const b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='garden-cycle-backup-'+today()+'.json';a.click();
+}
+function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(confirm(`Import ${d.plants?.length||0} plants, ${d.germination?.length||0} batches, ${d.gardens?.length||0} gardens, ${d.healthLogs?.length||0} logs? Replaces all data.`)){db=d;saveDB();alert('Done!')}}catch(err){alert('Error: '+err.message)}};r.readAsText(f);e.target.value='';
+}
+function importCSV(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=ev=>{try{const lines=ev.target.result.split('\n').filter(l=>l.trim());const hd=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/\s+/g,''));let n=0;
+    for(let i=1;i<lines.length;i++){const v=lines[i].split(',').map(s=>s.trim().replace(/^"|"$/g,''));const row={};hd.forEach((h,j)=>row[h]=v[j]||'');
+      if(row.commonname||row.name){db.plants.push({id:uid(),commonName:row.commonname||row.name,scientificName:row.scientificname||'',variety:row.variety||'',category:row.category||'other',daysToMaturity:parseInt(row.daystomaturity)||null,sunRequirements:row.sunrequirements||null,spacing:parseInt(row.spacing)||null,sourceURL:row.sourceurl||row.url||'',tags:(row.tags||'').split(';').filter(Boolean),notes:row.notes||'',dateAdded:today()});n++}}
+    saveDB();alert('Imported '+n+' plants!')}catch(err){alert('Error: '+err.message)}};r.readAsText(f);e.target.value='';
+}
+function downloadTemplate(){
+  const csv='CommonName,ScientificName,Variety,Category,DaysToMaturity,SunRequirements,Spacing,SourceURL,Tags,Notes\nTomato,Solanum lycopersicum,Cherokee Purple,vegetable,80,full_sun,24,,heirloom;spring 2026,Great flavor\nBasil,Ocimum basilicum,Genovese,herb,60,full_sun,12,,herb garden,Classic Italian basil';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='garden-cycle-template.csv';a.click();
+}
+function scrapeURL(){const u=$('scrapeUrl').value.trim();if(!u){alert('Enter a URL');return}alert('Web scraping preview: In the native iOS app, this will fetch and parse plant data from:\n\n'+u+'\n\nFor the prototype, use CSV import or manual entry.')}
+
+// REFRESH
+function refreshAll(){renderLibrary();renderGerm();renderGardens();renderHealth();
+  $('dbCount').textContent=db.plants.length+db.germination.length+db.gardens.length+db.healthLogs.length;}
+
+// DEMO DATA
+function loadDemo(){if(db.plants.length)return;
+  db.plants=[
+    {id:'p1',commonName:'Tomato',scientificName:'Solanum lycopersicum',variety:'Cherokee Purple',category:'vegetable',daysToMaturity:80,sunRequirements:'full_sun',spacing:24,sourceURL:'',tags:['heirloom','spring 2026'],notes:'Excellent flavor, dark purple fruit.',dateAdded:'2026-01-15'},
+    {id:'p2',commonName:'Basil',scientificName:'Ocimum basilicum',variety:'Genovese',category:'herb',daysToMaturity:60,sunRequirements:'full_sun',spacing:12,sourceURL:'',tags:['herb garden'],notes:'Classic Italian basil.',dateAdded:'2026-01-15'},
+    {id:'p3',commonName:'Jalapeño',scientificName:'Capsicum annuum',variety:'Early',category:'vegetable',daysToMaturity:70,sunRequirements:'full_sun',spacing:18,sourceURL:'',tags:['hot pepper'],notes:'',dateAdded:'2026-01-20'},
+    {id:'p4',commonName:'Sunflower',scientificName:'Helianthus annuus',variety:'Mammoth',category:'flower',daysToMaturity:90,sunRequirements:'full_sun',spacing:24,sourceURL:'',tags:['kids garden'],notes:'Can grow 12 feet!',dateAdded:'2026-01-22'},
+    {id:'p5',commonName:'Strawberry',scientificName:'Fragaria × ananassa',variety:'Albion',category:'fruit',daysToMaturity:90,sunRequirements:'full_sun',spacing:12,sourceURL:'',tags:['everbearing','container'],notes:'Great for containers.',dateAdded:'2026-02-01'},
+    {id:'p6',commonName:'Rosemary',scientificName:'Salvia rosmarinus',variety:'Tuscan Blue',category:'herb',daysToMaturity:120,sunRequirements:'full_sun',spacing:24,sourceURL:'',tags:['perennial'],notes:'Drought tolerant once established.',dateAdded:'2026-02-02'}
+  ];
+  db.germination=[
+    {id:'g1',plantId:'p1',source:'from_seed',qty:6,startDate:'2026-01-28',container:'72-cell tray',underHeat:true,light:'grow_light',store:'',status:'sprouting',log:[{date:'2026-01-28',note:'Started 6 Cherokee Purple seeds.'},{date:'2026-02-03',note:'4 of 6 sprouted! Healthy.'}]},
+    {id:'g2',plantId:'p2',source:'from_seed',qty:12,startDate:'2026-02-01',container:'Small pots',underHeat:false,light:'windowsill',store:'',status:'planted',log:[{date:'2026-02-01',note:'Planted in kitchen windowsill.'}]},
+    {id:'g3',plantId:'p5',source:'purchased',qty:4,startDate:'2026-02-04',container:'4-inch pots',underHeat:false,light:'natural',store:'Local Nursery',status:'growing',log:[{date:'2026-02-04',note:'Purchased 4 healthy plants.'}]}
+  ];
+  db.gardens=[
+    {id:'ga1',name:'Raised Bed A',w:4,l:8,season:'Spring 2026',placements:[{pid:'p1',x:.25,y:.2,id:'pl1'},{pid:'p1',x:.5,y:.2,id:'pl2'},{pid:'p3',x:.75,y:.2,id:'pl3'},{pid:'p2',x:.25,y:.5,id:'pl4'},{pid:'p2',x:.5,y:.5,id:'pl5'},{pid:'p4',x:.75,y:.7,id:'pl6'}]},
+    {id:'ga2',name:'Container Garden',w:3,l:3,season:'Spring 2026',placements:[{pid:'p5',x:.3,y:.35,id:'pl7'},{pid:'p5',x:.7,y:.35,id:'pl8'},{pid:'p6',x:.5,y:.7,id:'pl9'}]}
+  ];
+  db.healthLogs=[
+    {id:'h1',plantId:'p1',type:'watering',date:'2026-02-04',rating:4,details:'Watered seedlings lightly.',qty:''},
+    {id:'h2',plantId:'p1',type:'observation',date:'2026-02-05',rating:4,details:'Cotyledons looking strong.',qty:''},
+    {id:'h3',plantId:'p5',type:'watering',date:'2026-02-04',rating:5,details:'Watered new strawberry plants.',qty:''},
+    {id:'h4',plantId:'p5',type:'fertilizing',date:'2026-02-05',rating:5,details:'Applied balanced fertilizer.',qty:'1 tbsp'},
+    {id:'h5',plantId:'p6',type:'watering',date:'2026-02-03',rating:4,details:'Light watering.',qty:''},
+  ];
+  saveDB();
+}
+
+// INIT
+window.addEventListener('load',()=>{
+  loadDB();loadDemo();$('fGDate').value=today();$('fLDate').value=today();
+  setTimeout(()=>{$('splash').classList.add('hidden');$('app').classList.add('visible');refreshAll();syncTheme()},2400);
+});
+</script>
+</body>
+</html>
